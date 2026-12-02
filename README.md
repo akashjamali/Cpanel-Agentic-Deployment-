@@ -96,7 +96,7 @@ A local HTTP API server (`src/ui-server.ts`) binds to `127.0.0.1:3001` and serve
 ## Architecture
 
 ```text
-MyMCP/
+Cpanel-Agentic-Deployment-/
 ├── src/
 │   ├── index.ts                 # MCP stdio server entrypoint (registers 33 modules / 220 tools)
 │   ├── ui-server.ts             # Localhost API & static UI server (127.0.0.1:3001)
@@ -159,8 +159,8 @@ MyMCP/
 ### 1. Install & Build
 
 ```bash
-git clone <repository-url>
-cd MyMCP
+git clone https://github.com/akashjamali/Cpanel-Agentic-Deployment-.git
+cd Cpanel-Agentic-Deployment-
 npm install
 npm run build
 ```
@@ -174,7 +174,7 @@ npm run setup
 ```
 
 Supported connection methods:
-- **Environment variables**: `CPANEL_HOST`, `CPANEL_USERNAME`, `CPANEL_API_TOKEN` (never committed to git)
+- **Environment variables**: `CPANEL_SERVER_URL`, `CPANEL_USERNAME`, `CPANEL_API_TOKEN` (never committed to git)
 - **Runtime MCP login**: `login_cpanel` normalizes copied `/cpsess...` URLs automatically and persists session config outside the repo (`~/.cpanel-mcp/config.json`)
 
 ### 3. Start the AI Planner Dashboard
@@ -202,7 +202,7 @@ Add the built server to your MCP client configuration (such as `mcp_config.json`
   "mcpServers": {
     "cpanel": {
       "command": "node",
-      "args": ["/absolute/path/to/MyMCP/build/index.js"]
+      "args": ["/absolute/path/to/Cpanel-Agentic-Deployment-/build/index.js"]
     }
   }
 }
