@@ -6,6 +6,9 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 import { createUiServer } from "../build/ui-server.js";
 
@@ -27,8 +30,8 @@ function createFakeClient({ configured = true } = {}) {
   };
 }
 
-async function withUiServer(client, fn) {
-  const server = createUiServer(client);
+async function withUiServer(client, fn, distDir) {
+  const server = createUiServer(client, distDir);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const { port } = server.address();
   const baseUrl = `http://127.0.0.1:${port}`;
@@ -129,15 +132,32 @@ test("UI server handles preset observations, planning algorithms, and benchmark 
 
 test("UI server serves built frontend HTML and blocks static directory escape", async () => {
   const client = createFakeClient({ configured: false });
-  await withUiServer(client, async (baseUrl) => {
-    const indexRes = await fetch(`${baseUrl}/`);
-    assert.equal(indexRes.status, 200);
-    const html = await indexRes.text();
-    assert.ok(html.includes("<div id=\"root\"></div>"));
+  const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), "cpanel-mcp-ui-"));
+  const fixtureDist = path.join(tempRoot, "dist");
+  const missingDist = path.join(tempRoot, "missing-dist");
+  fs.mkdirSync(fixtureDist, { recursive: true });
+  fs.writeFileSync(path.join(fixtureDist, "index.html"), "<!doctype html><html><body><div id=\"root\"></div></body></html>");
 
-    const escapeRes = await fetch(`${baseUrl}/../../package.json`);
-    assert.ok([200, 403].includes(escapeRes.status));
-    const body = await escapeRes.text();
-    assert.equal(body.includes("cpanel-mcp-server"), false);
-  });
+  try {
+    await withUiServer(client, async (baseUrl) => {
+      const indexRes = await fetch(`${baseUrl}/`);
+      assert.equal(indexRes.status, 200);
+      const html = await indexRes.text();
+      assert.ok(html.includes("<div id=\"root\"></div>"));
+
+      const escapeRes = await fetch(`${baseUrl}/../../package.json`);
+      assert.ok([200, 403].includes(escapeRes.status));
+      const body = await escapeRes.text();
+      assert.equal(body.includes("cpanel-mcp-server"), false);
+    }, fixtureDist);
+
+    await withUiServer(client, async (baseUrl) => {
+      const missingRes = await fetch(`${baseUrl}/`);
+      assert.equal(missingRes.status, 404);
+      const err = await missingRes.json();
+      assert.match(err.error, /Frontend build not found/);
+    }, missingDist);
+  } finally {
+    fs.rmSync(tempRoot, { recursive: true, force: true });
+  }
 });

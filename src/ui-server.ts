@@ -162,8 +162,8 @@ function sanitizeLoad(raw: unknown, highLoad?: boolean): ResourceLoadContext {
   };
 }
 
-function serveStatic(reqPath: string, res: http.ServerResponse): void {
-  if (!fs.existsSync(DIST_DIR)) {
+function serveStatic(reqPath: string, res: http.ServerResponse, distDir: string = DIST_DIR): void {
+  if (!fs.existsSync(distDir)) {
     sendJson(res, 404, {
       error: "Frontend build not found. Run 'cd frontend && npm run build' or start 'npm run dev' in frontend/.",
     });
@@ -171,8 +171,8 @@ function serveStatic(reqPath: string, res: http.ServerResponse): void {
   }
 
   const relative = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
-  const resolved = path.resolve(DIST_DIR, relative);
-  if (resolved !== DIST_DIR && !resolved.startsWith(DIST_DIR + path.sep)) {
+  const resolved = path.resolve(distDir, relative);
+  if (resolved !== distDir && !resolved.startsWith(distDir + path.sep)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
@@ -180,14 +180,15 @@ function serveStatic(reqPath: string, res: http.ServerResponse): void {
 
   const target = fs.existsSync(resolved) && fs.statSync(resolved).isFile()
     ? resolved
-    : path.join(DIST_DIR, "index.html");
+    : path.join(distDir, "index.html");
 
   const ext = path.extname(target);
   res.writeHead(200, { "Content-Type": MIME_TYPES[ext] || "application/octet-stream" });
   fs.createReadStream(target).pipe(res);
 }
 
-export function createUiServer(cpanelClient: CpanelClient): http.Server {
+export function createUiServer(cpanelClient: CpanelClient, distDir: string = DIST_DIR): http.Server {
+  const resolvedDistDir = path.resolve(distDir);
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || "/", `http://${HOST}:${PORT}`);
@@ -196,7 +197,7 @@ export function createUiServer(cpanelClient: CpanelClient): http.Server {
         sendJson(res, 200, {
           ok: true,
           cpanelConfigured: cpanelClient.isConfigured(),
-          frontendBuilt: fs.existsSync(DIST_DIR),
+          frontendBuilt: fs.existsSync(resolvedDistDir),
         });
         return;
       }
@@ -336,7 +337,7 @@ export function createUiServer(cpanelClient: CpanelClient): http.Server {
         return;
       }
 
-      serveStatic(url.pathname, res);
+      serveStatic(url.pathname, res, resolvedDistDir);
     } catch (err) {
       const status = err instanceof CpanelApiError ? 400 : 500;
       sendJson(res, status, {
