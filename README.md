@@ -10,14 +10,14 @@ A full-stack **Model Context Protocol (MCP)** server and **AI State-Space Planni
 
 ---
 
-## Group Members
+## Group Members & Contributors
 
 This project is a collaborative group project by:
 
-- **Akash Jamali**
-- **Abdul Basit**
-- **Ali Nawaz**
-- **Basit Ali Shah**
+- **Akash Jamali** — [@akashjamali](https://github.com/akashjamali)
+- **Abdul Basit** — [@b4sit](https://github.com/b4sit)
+- **Ali Nawaz** — [@mr-ans-2006](https://github.com/mr-ans-2006)
+- **Basit Ali Shah** — [@ItsBasitAliShah](https://github.com/ItsBasitAliShah)
 
 ---
 
