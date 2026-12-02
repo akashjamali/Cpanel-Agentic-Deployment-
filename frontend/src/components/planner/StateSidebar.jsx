@@ -23,9 +23,18 @@ const BOOLEAN_STATE_FIELDS = [
   { key: "schedulerActive", label: "schedulerActive" },
 ];
 
+const PRESET_SCENARIOS = [
+  { id: "clean_account", label: "Clean Account (S0 = all 0)" },
+  { id: "domain_only", label: "Domain + DNS Ready" },
+  { id: "broken_ssl_perms", label: "Broken SSL & Perms" },
+  { id: "high_load_clean_account", label: "High Load Clean Account" },
+];
+
 export function StateSidebar({
   state,
   highLoad,
+  presetId,
+  onSelectPreset,
   stateKey,
   heuristic,
   liveDomains = [],
@@ -48,6 +57,24 @@ export function StateSidebar({
       </CardHeader>
 
       <CardContent className="space-y-4 px-6">
+        <div className="space-y-1.5">
+          <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+            PRESET SCENARIO
+          </Label>
+          <Select value={presetId} onValueChange={onSelectPreset}>
+            <SelectTrigger className="h-8 w-full bg-background font-mono text-xs" aria-label="Preset scenario">
+              <SelectValue placeholder="Clean Account (S0 = all 0)" />
+            </SelectTrigger>
+            <SelectContent>
+              {PRESET_SCENARIOS.map((p) => (
+                <SelectItem key={p.id} value={p.id} className="font-mono text-xs">
+                  {p.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
         {liveDomains.length > 0 && (
           <div className="space-y-1.5">
             <Label className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">

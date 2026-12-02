@@ -1,7 +1,7 @@
 # cPanel MCP Server & AI State-Space Deployment Planner
 
 [![MCP Protocol](https://img.shields.io/badge/MCP-1.29.0-black.svg)](https://modelcontextprotocol.io)
-[![Tools](https://img.shields.io/badge/MCP%20Tools-218-black.svg)](#mcp-server-capabilities)
+[![Tools](https://img.shields.io/badge/MCP%20Tools-220-black.svg)](#mcp-server-capabilities)
 [![Resources](https://img.shields.io/badge/Resources-3-black.svg)](#mcp-resources--prompts)
 [![Prompts](https://img.shields.io/badge/Prompts-7-black.svg)](#mcp-resources--prompts)
 [![License: MIT](https://img.shields.io/badge/License-MIT-black.svg)](LICENSE)
@@ -25,7 +25,7 @@ This project is a collaborative group project by:
 
 The system combines two tightly integrated layers:
 
-1. **cPanel MCP Server (`218` Tools, `3` Resources, `7` Prompts)**
+1. **cPanel MCP Server (`220` Tools, `3` Resources, `7` Prompts)**
    Exposes cPanel UAPI & WHM-compatible workflows over stdio MCP so AI assistants can inspect and manage files, MySQL/PostgreSQL databases, email accounts, DNS zones, SSL certificates, domains, Node.js/Python/Laravel/WordPress runtimes, Git repositories, backups, and security policies.
 2. **AI State-Space Deployment Planner (`src/planner/`) + Visualization Dashboard (`frontend/`)**
    Models hosting provisioning and recovery as a deterministic state-space search problem over **12 state variables**, **16 operators** across **9 disjoint partitions**, and **5 deployment/recovery goals**, allowing direct side-by-side comparison of **BFS**, **DFS**, **UCS (UFS)**, and **A\*** using an admissible, consistent heuristic `h(s)`.
@@ -78,8 +78,9 @@ Verified via MCP `compare_search_algorithms`:
 
 A local HTTP API server (`src/ui-server.ts`) binds to `127.0.0.1:3001` and serves the built `frontend/dist` bundle alongside dry-run/read-only planning endpoints:
 
-- `GET /api/state-space` — Inspect problem states, 16 operators, and goal definitions
-- `POST /api/observe` — Observe initial hosting state (supports dry-run presets or connected cPanel session)
+- `GET /api/health` — Check local UI server & frontend build status
+- `GET /api/state-space` — Inspect problem states, 16 operators, and goal definitions (offline/no cPanel calls)
+- `GET /api/observe` — Observe initial hosting state (4 dry-run presets or explicit live cPanel read-only check)
 - `POST /api/plan` — Run a single algorithm (`bfs`, `dfs`, `ucs`/`ufs`, `astar`) with step-by-step `exploredTrace`
 - `POST /api/compare` — Benchmark all 4 algorithms side by side
 
@@ -97,7 +98,7 @@ A local HTTP API server (`src/ui-server.ts`) binds to `127.0.0.1:3001` and serve
 ```text
 MyMCP/
 ├── src/
-│   ├── index.ts                 # MCP stdio server entrypoint (registers 32 modules / 218 tools)
+│   ├── index.ts                 # MCP stdio server entrypoint (registers 33 modules / 220 tools)
 │   ├── ui-server.ts             # Localhost API & static UI server (127.0.0.1:3001)
 │   ├── cpanel-api.ts            # HTTPS cPanel UAPI client with HTTP 429 Retry-After backoff
 │   ├── setup.ts                 # Interactive setup wizard (`npm run setup`)
@@ -108,12 +109,14 @@ MyMCP/
 │   │   ├── domain.ts            # 12 state variables, 16 operators, 9 partitions, admissible h(s)
 │   │   ├── algorithms.ts        # BFS, DFS, UCS/UFS, and A* implementations
 │   │   └── observe.ts           # Live & dry-run initial state observation
-│   └── tools/                   # 32 MCP tool modules (auth, files, db, email, dns, ssl, planner, etc.)
+│   └── tools/                   # 33 MCP tool modules (auth, password reset, files, db, email, dns, ssl, planner, etc.)
 ├── frontend/                    # Vite + React + Tailwind CSS v4 + shadcn/ui dashboard
 ├── test/
 │   ├── security-regression.test.mjs
 │   ├── mcp-protocol.test.mjs
-│   └── planner.test.mjs
+│   ├── planner.test.mjs
+│   ├── password-reset.test.mjs
+│   └── ui-server.test.mjs
 ├── SKILL.md                     # Mandatory AI agent safety & execution guardrails
 ├── .env.example                 # Configuration template (never commit real secrets)
 └── package.json
@@ -123,10 +126,10 @@ MyMCP/
 
 ## MCP Server Capabilities
 
-### Registered Surface (`218` Tools Across `32` Modules)
+### Registered Surface (`220` Tools Across `33` Modules)
 
 - **AI State-Space Planning (`src/tools/planner.ts`)**: `describe_cpanel_state_space`, `observe_cpanel_state`, `plan_cpanel_workflow`, `compare_search_algorithms`
-- **Authentication & Account**: `login_cpanel`, `get_login_status`, `logout_cpanel`, `verify_cpanel_connection`, `get_account_info`, `get_server_info`, API token & SSH key management
+- **Authentication, Account & Password Reset (`src/tools/auth.ts`, `src/tools/password-reset.ts`)**: `login_cpanel`, `get_login_status`, `logout_cpanel`, `verify_cpanel_connection`, `reset_cpanel_password`, `reset_password`, `get_account_info`, `get_server_info`, API token & SSH key management
 - **Files & Backups**: Directory listing, read/create/edit/delete, compression/extraction, permissions, Base64 upload, full/home/DB/email backups
 - **Databases**: MySQL & PostgreSQL databases, users, privileges, check/repair
 - **Email & Deliverability**: Email accounts, forwarders, autoresponders, filters, DKIM/SPF/PTR validation, SpamAssassin, greylisting
@@ -217,7 +220,7 @@ Add the built server to your MCP client configuration (such as `mcp_config.json`
 
 ## Testing & Verification
 
-Run the root TypeScript build and Node test suite (`16` tests across `test/security-regression.test.mjs`, `test/mcp-protocol.test.mjs`, and `test/planner.test.mjs`):
+Run the root TypeScript build and Node test suite (`24` tests across `test/security-regression.test.mjs`, `test/mcp-protocol.test.mjs`, `test/planner.test.mjs`, `test/password-reset.test.mjs`, and `test/ui-server.test.mjs`):
 
 ```bash
 npm test

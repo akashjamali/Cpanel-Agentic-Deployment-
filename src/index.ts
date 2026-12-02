@@ -37,6 +37,7 @@ import { registerVirusScannerTools } from "./tools/virus-scanner.js";
 import { registerTokenTools } from "./tools/tokens.js";
 import { registerFeatureTools } from "./tools/features.js";
 import { registerAuthTools } from "./tools/auth.js";
+import { registerPasswordResetTools } from "./tools/password-reset.js";
 import { registerWorkflowTools } from "./tools/workflows.js";
 import { registerGithubTools } from "./tools/github.js";
 import { registerNodeJsHostingTools } from "./tools/nodejs-hosting.js";
@@ -82,8 +83,9 @@ async function main() {
 
   console.error("[Setup] Registering tools...");
 
-  // Easy Login & Authentication
+  // Easy Login, Authentication & Password Reset
   registerAuthTools(server, cpanelClient);
+  registerPasswordResetTools(server, cpanelClient);
 
   // Core hosting
   registerFileTools(server, cpanelClient);

@@ -100,6 +100,19 @@ function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown
   });
 }
 
+const VALID_SCENARIOS: ReadonlySet<ScenarioPresetId> = new Set([
+  "clean_account",
+  "domain_only",
+  "broken_ssl_perms",
+  "high_load_clean_account",
+]);
+
+function parseScenarioId(value: unknown): ScenarioPresetId {
+  const str = String(value ?? "clean_account") as ScenarioPresetId;
+  if (VALID_SCENARIOS.has(str)) return str;
+  throw new CpanelApiError(`Unsupported preset scenario: ${str}`);
+}
+
 function parseGoalId(value: unknown): PlanningGoalId {
   const str = String(value ?? "provision_laravel");
   if (str in GOAL_SPECIFICATIONS) return str as PlanningGoalId;
@@ -159,7 +172,7 @@ function serveStatic(reqPath: string, res: http.ServerResponse): void {
 
   const relative = reqPath === "/" ? "index.html" : reqPath.replace(/^\/+/, "");
   const resolved = path.resolve(DIST_DIR, relative);
-  if (!resolved.startsWith(DIST_DIR)) {
+  if (resolved !== DIST_DIR && !resolved.startsWith(DIST_DIR + path.sep)) {
     res.writeHead(403);
     res.end("Forbidden");
     return;
@@ -174,13 +187,19 @@ function serveStatic(reqPath: string, res: http.ServerResponse): void {
   fs.createReadStream(target).pipe(res);
 }
 
-async function main() {
-  loadEnv();
-  const cpanelClient = new CpanelClient();
-
-  const server = http.createServer(async (req, res) => {
+export function createUiServer(cpanelClient: CpanelClient): http.Server {
+  return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || "/", `http://${HOST}:${PORT}`);
+
+      if (url.pathname === "/api/health" && req.method === "GET") {
+        sendJson(res, 200, {
+          ok: true,
+          cpanelConfigured: cpanelClient.isConfigured(),
+          frontendBuilt: fs.existsSync(DIST_DIR),
+        });
+        return;
+      }
 
       if (url.pathname === "/api/state-space" && req.method === "GET") {
         const goalId = parseGoalId(url.searchParams.get("goal"));
@@ -189,38 +208,11 @@ async function main() {
         const load = highLoad ? HIGH_LOAD_RESOURCE_CONTEXT : DEFAULT_RESOURCE_LOAD;
         const operators = buildOperators(spec);
 
-        let mainDomain: string | null = null;
-        let domains: string[] = [];
-        if (cpanelClient.isConfigured()) {
-          try {
-            const domRes = await cpanelClient.uapi("DomainInfo", "domains_data", { format: "hash" });
-            const dData = domRes.data as Record<string, unknown> | undefined;
-            const main = dData?.main_domain as Record<string, unknown> | undefined;
-            if (main?.domain) {
-              mainDomain = String(main.domain);
-              domains.push(mainDomain);
-            }
-            const subs = Array.isArray(dData?.sub_domains) ? dData.sub_domains : [];
-            for (const s of subs as Array<Record<string, unknown>>) {
-              if (s.domain) domains.push(String(s.domain));
-            }
-            const addons = Array.isArray(dData?.addon_domains) ? dData.addon_domains : [];
-            for (const a of addons as Array<Record<string, unknown>>) {
-              if (a.domain) domains.push(String(a.domain));
-            }
-          } catch {
-            // keep empty list if transient error
-          }
-        }
-
         sendJson(res, 200, {
           goals: Object.values(GOAL_SPECIFICATIONS),
           goalSpecification: spec,
           resourceLoad: load,
           cpanelConfigured: cpanelClient.isConfigured(),
-          cpanelSummary: cpanelClient.getConfigSummary(),
-          mainDomain,
-          domains,
           operators: operators.map((op) => ({
             id: op.id,
             name: op.name,
@@ -239,13 +231,14 @@ async function main() {
         const domain = validateDomain(url.searchParams.get("domain") || "app.example.com");
         const goalId = parseGoalId(url.searchParams.get("goal"));
         const mode = url.searchParams.get("mode") || "preset";
-        const scenario = (url.searchParams.get("scenario") || "clean_account") as ScenarioPresetId;
+        const scenario = parseScenarioId(url.searchParams.get("scenario"));
         const projectRoot = url.searchParams.get("project_root") || undefined;
         if (projectRoot) validatePath(projectRoot);
 
         let state: CpanelPlanningState;
         let load: ResourceLoadContext;
         let observations: Record<string, unknown>;
+        let domains: string[] = [];
 
         if (mode === "live") {
           if (!cpanelClient.isConfigured()) {
@@ -255,6 +248,22 @@ async function main() {
           state = live.state;
           load = live.load;
           observations = { mode: "live_read_only", ...live.observations };
+          try {
+            const domRes = await cpanelClient.uapi("DomainInfo", "domains_data", { format: "hash" });
+            const dData = domRes.data as Record<string, unknown> | undefined;
+            const main = dData?.main_domain as Record<string, unknown> | undefined;
+            if (main?.domain) domains.push(String(main.domain));
+            const subs = Array.isArray(dData?.sub_domains) ? dData.sub_domains : [];
+            for (const s of subs as Array<Record<string, unknown>>) {
+              if (s.domain) domains.push(String(s.domain));
+            }
+            const addons = Array.isArray(dData?.addon_domains) ? dData.addon_domains : [];
+            for (const a of addons as Array<Record<string, unknown>>) {
+              if (a.domain) domains.push(String(a.domain));
+            }
+          } catch {
+            // keep empty list if transient error
+          }
         } else {
           const preset = buildPresetScenario(scenario);
           state = preset.state;
@@ -277,6 +286,7 @@ async function main() {
           heuristic: problem.heuristic(state),
           state,
           resourceLoad: load,
+          domains,
           observations,
         });
         return;
@@ -334,6 +344,12 @@ async function main() {
       });
     }
   });
+}
+
+async function main() {
+  loadEnv();
+  const cpanelClient = new CpanelClient();
+  const server = createUiServer(cpanelClient);
 
   server.listen(PORT, HOST, () => {
     console.error(`[UI Server] Agentic Deployment UI API running at http://${HOST}:${PORT}`);
@@ -348,7 +364,12 @@ async function main() {
   process.on("SIGTERM", shutdown);
 }
 
-main().catch((err) => {
-  console.error("[UI Server Fatal]", err);
-  process.exit(1);
-});
+const isEntrypoint =
+  process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
+
+if (isEntrypoint) {
+  main().catch((err) => {
+    console.error("[UI Server Fatal]", err);
+    process.exit(1);
+  });
+}

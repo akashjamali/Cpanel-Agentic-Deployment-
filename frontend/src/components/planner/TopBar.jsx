@@ -23,6 +23,7 @@ export function TopBar({
   dark,
   onToggleTheme,
   cpanelSummary,
+  liveMode,
 }) {
   return (
     <header className="bg-background">
@@ -38,10 +39,14 @@ export function TopBar({
             DRY-RUN SAFE
           </Badge>
           <Badge
-            variant={cpanelSummary ? "default" : "outline"}
+            variant={liveMode ? "default" : "outline"}
             className="font-mono text-[11px] uppercase tracking-wider"
           >
-            {cpanelSummary ? `CONNECTED: ${cpanelSummary.username}` : "OFFLINE / PRESET"}
+            {liveMode
+              ? `LIVE OBSERVED`
+              : cpanelSummary?.configured
+                ? "OFFLINE / READY"
+                : "OFFLINE / PRESET"}
           </Badge>
         </div>
 

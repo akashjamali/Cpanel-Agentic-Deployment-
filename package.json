@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build": "tsc",
-    "test": "npm run build && node --test test/security-regression.test.mjs test/mcp-protocol.test.mjs test/planner.test.mjs",
+    "test": "npm run build && node --test test/security-regression.test.mjs test/mcp-protocol.test.mjs test/planner.test.mjs test/password-reset.test.mjs test/ui-server.test.mjs",
     "start": "node build/index.js",
     "ui": "npm run build && node build/ui-server.js",
     "setup": "npm run build && node build/setup.js",

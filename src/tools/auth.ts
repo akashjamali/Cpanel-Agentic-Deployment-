@@ -117,7 +117,7 @@ export function registerAuthTools(server: McpServer, client: CpanelClient): void
             `✅ cPanel is currently CONNECTED\n\n` +
               `• User: ${summary?.username}\n` +
               `• Server: ${summary?.serverUrl}\n` +
-              `All 218 cPanel tools are ready to use.`
+              `All 220 cPanel tools are ready to use.`
           );
         }
 

@@ -105,6 +105,8 @@ test("MCP Server speaks valid JSON-RPC 2.0 and supports full MCP handshake", asy
     // Verify key tools exist
     const toolNames = new Set(toolsResult.tools.map((t) => t.name));
     assert.ok(toolNames.has("login_cpanel"), "Must have login_cpanel");
+    assert.ok(toolNames.has("reset_password"), "Must have reset_password");
+    assert.ok(toolNames.has("reset_cpanel_password"), "Must have reset_cpanel_password");
     assert.ok(toolNames.has("setup_nodejs_app"), "Must have setup_nodejs_app");
     assert.ok(toolNames.has("setup_python_app"), "Must have setup_python_app");
     assert.ok(toolNames.has("setup_laravel_hosting"), "Must have setup_laravel_hosting");
