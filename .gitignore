@@ -1,0 +1,14 @@
+node_modules/
+build/
+dist/
+*.tsbuildinfo
+.env
+.env.*
+.env Sample
+!.env.example
+mail pass
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Thumbs.db
